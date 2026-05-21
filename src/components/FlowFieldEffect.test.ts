@@ -3,6 +3,7 @@ import {
   GradientStop,
   darkGradient,
   brightGradient,
+  getFlowParams,
 } from "./FlowFieldEffect";
 
 type MockGradient = { addColorStop: jest.Mock };
@@ -115,27 +116,43 @@ describe("FlowFieldEffect", () => {
       expect(effect.interval).toBeCloseTo(1000 / 60);
     });
 
-    it.each([
-      [300, 16, 0.00008],
-      [599, 16, 0.00008],
-      [600, 18, 0.000085],
-      [999, 18, 0.000085],
-      [1000, 22, 0.00009],
-      [1399, 22, 0.00009],
-      [1400, 24, 0.000095],
-      [1999, 24, 0.000095],
-      [2000, 26, 0.0001],
-      [2749, 26, 0.0001],
-      [2750, 30, 0.000015],
-      [5000, 30, 0.000015],
-    ])(
-      "width %i → cellSize %i, lengthVariable %f",
-      (width, cellSize, lengthVariable) => {
+    it.each([300, 599, 600, 999, 1000, 1399, 1400, 1999, 2000, 2749, 2750, 5000])(
+      "width %i → cellSize and lengthVariable match getFlowParams",
+      (width) => {
         const { effect } = makeEffect(width);
+        const { cellSize, lengthVariable } = getFlowParams(width);
         expect(effect.cellSize).toBe(cellSize);
         expect(effect.lengthVariable).toBe(lengthVariable);
       }
     );
+  });
+
+  // ─── getFlowParams() ────────────────────────────────────────────────────────
+
+  describe("getFlowParams", () => {
+    it("returns minimum values for widths ≤ 600", () => {
+      expect(getFlowParams(0)).toEqual({ cellSize: 16, lengthVariable: 8e-5 });
+      expect(getFlowParams(600)).toEqual({ cellSize: 16, lengthVariable: 8e-5 });
+    });
+
+    it("returns maximum values for widths ≥ 2750", () => {
+      expect(getFlowParams(2750)).toEqual({ cellSize: 30, lengthVariable: 1e-4 });
+      expect(getFlowParams(5000)).toEqual({ cellSize: 30, lengthVariable: 1e-4 });
+    });
+
+    it("cellSize is always an integer", () => {
+      [300, 800, 1200, 1700, 2400].forEach((w) => {
+        expect(Number.isInteger(getFlowParams(w).cellSize)).toBe(true);
+      });
+    });
+
+    it("interpolates between min and max for midrange widths", () => {
+      const mid = getFlowParams(1675);
+      expect(mid.cellSize).toBeGreaterThan(16);
+      expect(mid.cellSize).toBeLessThan(30);
+      expect(mid.lengthVariable).toBeGreaterThan(8e-5);
+      expect(mid.lengthVariable).toBeLessThan(1e-4);
+    });
   });
 
   // ─── stop() ─────────────────────────────────────────────────────────────────

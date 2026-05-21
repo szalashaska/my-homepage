@@ -20,7 +20,8 @@ const Wrapper = styled.div`
       position: absolute;
       inset: 0;
       z-index: 101;
-      background: linear-gradient(
+      background:
+        linear-gradient(
           to bottom,
           var(--bg-clr),
           transparent 25% 75%,
@@ -149,7 +150,7 @@ const AnimatedText = ({ text }: AnimatedTextProps) => {
         width: number,
         height: number,
         canvasWidth: number,
-        canvasHeight: number
+        canvasHeight: number,
       ) {
         this.ctx = ctx;
         this.canvasWidth = canvasWidth;
@@ -229,7 +230,13 @@ const AnimatedText = ({ text }: AnimatedTextProps) => {
       }
     }
 
-    const particles = new ParticleEffect(ctx, width, height, canvas.width, canvas.height);
+    const particles = new ParticleEffect(
+      ctx,
+      width,
+      height,
+      canvas.width,
+      canvas.height,
+    );
     particles.animate();
     updateCanvasCoordinates();
   }, [text, colorTheme]);

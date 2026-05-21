@@ -21,6 +21,14 @@ export const brightGradient: GradientStop[] = [
   { stop: "0.9", color: "#ff0909" },
 ];
 
+export function getFlowParams(width: number): { cellSize: number; lengthVariable: number } {
+  const t = Math.max(0, Math.min(1, (width - 600) / 2150));
+  return {
+    cellSize: Math.round(16 + t * 14),
+    lengthVariable: 8e-5 + t * 2e-5,
+  };
+}
+
 export class FlowFieldEffect {
   #ctx: CanvasRenderingContext2D;
   #width: number;
@@ -53,25 +61,7 @@ export class FlowFieldEffect {
     this.interval = 1000 / 60;
     this.timer = 0;
 
-    if (width < 600) {
-      this.cellSize = 16;
-      this.lengthVariable = 0.00008;
-    } else if (width < 1000) {
-      this.cellSize = 18;
-      this.lengthVariable = 0.000085;
-    } else if (width < 1400) {
-      this.cellSize = 22;
-      this.lengthVariable = 0.00009;
-    } else if (width < 2000) {
-      this.cellSize = 24;
-      this.lengthVariable = 0.000095;
-    } else if (width < 2750) {
-      this.cellSize = 26;
-      this.lengthVariable = 0.0001;
-    } else {
-      this.cellSize = 30;
-      this.lengthVariable = 0.000015;
-    }
+    ({ cellSize: this.cellSize, lengthVariable: this.lengthVariable } = getFlowParams(width));
 
     this.#createGradient(colorGradient);
     this.#ctx.strokeStyle = this.gradient;
