@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef } from "react";
 import styled from "styled-components";
 import ThemeContext from "../contexts/ThemeContext";
+import { debounce } from "../helpers/utils";
 import { brightGradient, darkGradient, FlowFieldEffect } from "./FlowFieldEffect";
 
 const AnimatedBackgroundStyled = styled.canvas`
@@ -36,7 +37,7 @@ const AnimatedBackground = () => {
     flowFieldRef.current?.stop();
 
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     canvas.width = canvas.parentElement?.clientWidth ?? 0;
@@ -61,7 +62,7 @@ const AnimatedBackground = () => {
 
     let observer: ResizeObserver | undefined;
     if (canvasRef.current?.parentElement) {
-      observer = new ResizeObserver(initiateAnimation);
+      observer = new ResizeObserver(debounce(initiateAnimation, 150));
       observer.observe(canvasRef.current.parentElement);
     }
 

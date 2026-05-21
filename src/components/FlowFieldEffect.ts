@@ -27,6 +27,7 @@ export class FlowFieldEffect {
   #height: number;
   #animationId: number | null = null;
   #mouse: { x: number; y: number };
+  #boundAnimate: (ts: number) => void;
   cellSize: number;
   lengthVariable: number;
   gradient!: CanvasGradient;
@@ -76,18 +77,7 @@ export class FlowFieldEffect {
     this.#ctx.strokeStyle = this.gradient;
     this.radius = 0;
     this.vr = 0.02;
-  }
-
-  #drawLine(angle: number, x: number, y: number) {
-    let distance = (this.#mouse.x - x) ** 2 + (this.#mouse.y - y) ** 2;
-    if (distance > 500000) distance = 500000;
-    else if (distance < 50000) distance = 50000;
-
-    const length = distance * this.lengthVariable;
-    this.#ctx.beginPath();
-    this.#ctx.moveTo(x, y);
-    this.#ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
-    this.#ctx.stroke();
+    this.#boundAnimate = this.animate.bind(this);
   }
 
   #createGradient(colorGradient: GradientStop[]) {
@@ -114,18 +104,26 @@ export class FlowFieldEffect {
       this.radius += this.vr;
       if (this.radius > 4.5 || this.radius < -4.5) this.vr *= -1;
 
+      this.#ctx.beginPath();
       for (let y = 0; y < this.#height; y += this.cellSize) {
         for (let x = 0; x < this.#width; x += this.cellSize) {
           const angle = (Math.cos(x * 0.015) + Math.sin(y * 0.015)) * this.radius;
-          this.#drawLine(angle, x, y);
+          const distance = Math.min(
+            Math.max((this.#mouse.x - x) ** 2 + (this.#mouse.y - y) ** 2, 50000),
+            500000
+          );
+          const length = distance * this.lengthVariable;
+          this.#ctx.moveTo(x, y);
+          this.#ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
         }
       }
+      this.#ctx.stroke();
 
       this.timer = 0;
     } else {
       this.timer += deltaTime;
     }
 
-    this.#animationId = requestAnimationFrame(this.animate.bind(this));
+    this.#animationId = requestAnimationFrame(this.#boundAnimate);
   }
 }
