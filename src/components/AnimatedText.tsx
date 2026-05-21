@@ -78,13 +78,13 @@ const AnimatedText = ({ text }: AnimatedTextProps) => {
       const rect = canvasRef.current.getBoundingClientRect();
       canvasRectRef.current = {
         dx:
-          window.pageXOffset === 0
+          window.scrollX === 0
             ? rect.left
-            : rect.left + Math.round(window.pageXOffset),
+            : rect.left + Math.round(window.scrollX),
         dy:
-          window.pageYOffset === 0
+          window.scrollY === 0
             ? rect.top
-            : rect.top + Math.round(window.pageYOffset),
+            : rect.top + Math.round(window.scrollY),
       };
     };
 

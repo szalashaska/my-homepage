@@ -14,8 +14,6 @@ class Particle {
     baseY: number,
     width: number,
     height: number,
-    private readonly ctx: CanvasRenderingContext2D,
-    private readonly colorTheme: [number, number, number],
     private readonly mouseRef: MouseRef,
   ) {
     this.x = Math.random() * width;
@@ -25,19 +23,10 @@ class Particle {
     this.density = Math.random() * 40 + 5;
   }
 
-  draw() {
-    const [r, g, b] = this.colorTheme;
-    this.ctx.fillStyle = `rgb(${r}, ${g}, ${b}`;
-    this.ctx.beginPath();
-    this.ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    this.ctx.closePath();
-    this.ctx.fill();
-  }
-
   update() {
     const { x: mx, y: my, radius } = this.mouseRef.current;
-    let dx = mx - this.x;
-    let dy = my - this.y;
+    const dx = mx - this.x;
+    const dy = my - this.y;
     const distance = dx * dx + dy * dy;
     const force = (radius - distance) / radius;
     const directionX = ((dx * 30) / distance) * force * this.density;
@@ -60,6 +49,8 @@ export class ParticleEffect {
   private readonly fontSize: string;
   private readonly thresholdConnectionDistance: number;
   private readonly textCoords: ImageData;
+  private readonly colorString: string;
+  private readonly boundAnimate: FrameRequestCallback;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
@@ -82,6 +73,10 @@ export class ParticleEffect {
       this.fontSize = "7rem";
       this.thresholdConnectionDistance = 700;
     }
+
+    const [r, g, b] = colorTheme;
+    this.colorString = `rgb(${r},${g},${b})`;
+    this.boundAnimate = this.animate.bind(this);
 
     ctx.font = `bold ${this.fontSize} Verdana`;
     ctx.fillStyle = "white";
@@ -108,8 +103,6 @@ export class ParticleEffect {
               y,
               this.canvasWidth,
               this.canvasHeight,
-              this.ctx,
-              this.colorTheme,
               this.mouseRef,
             ),
           );
@@ -119,21 +112,48 @@ export class ParticleEffect {
   }
 
   private connect() {
+    const threshold = this.thresholdConnectionDistance;
+    const cellSize = Math.ceil(Math.sqrt(threshold)) + 1;
+    const gridCols = Math.ceil(this.canvasWidth / cellSize) + 1;
+    const grid = new Map<number, number[]>();
+
+    for (let i = 0; i < this.particleArray.length; i++) {
+      const { x, y } = this.particleArray[i];
+      const key =
+        Math.floor(y / cellSize) * gridCols + Math.floor(x / cellSize);
+      const cell = grid.get(key);
+      if (cell) cell.push(i);
+      else grid.set(key, [i]);
+    }
+
     const [r, g, b] = this.colorTheme;
     for (let a = 0; a < this.particleArray.length; a++) {
-      for (let ba = a; ba < this.particleArray.length; ba++) {
-        const dx = this.particleArray[a].x - this.particleArray[ba].x;
-        const dy = this.particleArray[a].y - this.particleArray[ba].y;
-        const distance = dx * dx + dy * dy;
+      const pa = this.particleArray[a];
+      const cx = Math.floor(pa.x / cellSize);
+      const cy = Math.floor(pa.y / cellSize);
 
-        if (distance < this.thresholdConnectionDistance) {
-          const opacity = 1 - distance / this.thresholdConnectionDistance;
-          this.ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${opacity})`;
-          this.ctx.lineWidth = 1;
-          this.ctx.beginPath();
-          this.ctx.moveTo(this.particleArray[a].x, this.particleArray[a].y);
-          this.ctx.lineTo(this.particleArray[ba].x, this.particleArray[ba].y);
-          this.ctx.stroke();
+      for (let ny = cy - 1; ny <= cy + 1; ny++) {
+        for (let nx = cx - 1; nx <= cx + 1; nx++) {
+          const cell = grid.get(ny * gridCols + nx);
+          if (!cell) continue;
+
+          for (const bi of cell) {
+            if (bi <= a) continue;
+            const pb = this.particleArray[bi];
+            const dx = pa.x - pb.x;
+            const dy = pa.y - pb.y;
+            const dist = dx * dx + dy * dy;
+
+            if (dist < threshold) {
+              const opacity = 1 - dist / threshold;
+              this.ctx.strokeStyle = `rgba(${r},${g},${b},${opacity})`;
+              this.ctx.lineWidth = 1;
+              this.ctx.beginPath();
+              this.ctx.moveTo(pa.x, pa.y);
+              this.ctx.lineTo(pb.x, pb.y);
+              this.ctx.stroke();
+            }
+          }
         }
       }
     }
@@ -141,11 +161,17 @@ export class ParticleEffect {
 
   animate() {
     this.ctx.clearRect(0, 0, this.canvasWidth, this.canvasHeight);
-    for (const particle of this.particleArray) {
-      particle.draw();
-      particle.update();
+
+    this.ctx.fillStyle = this.colorString;
+    this.ctx.beginPath();
+    for (const p of this.particleArray) {
+      p.update();
+      this.ctx.moveTo(p.x + p.size, p.y);
+      this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     }
+    this.ctx.fill();
+
     this.connect();
-    this.animationRef.current = requestAnimationFrame(this.animate.bind(this));
+    this.animationRef.current = requestAnimationFrame(this.boundAnimate);
   }
 }
