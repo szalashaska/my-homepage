@@ -1,16 +1,20 @@
-import { cloneElement, useEffect, useState } from "react";
-import { useRef } from "react";
-import { Children } from "react";
+import { cloneElement, useEffect, useState, useRef, Children } from "react";
+import type { ReactElement } from "react";
 import styled from "styled-components";
 
-const DISPLAY_OPTIONS = [
-  { translate: 100, width: 100 }, // 1 item in view, slide by 1.
-  { translate: 75, width: 75 }, // 1.5 items in view, slide by 1.
-  { translate: 50, width: 50 }, // 2 items in view, slide by 1.
-  { translate: 100, width: 50 }, // 2 items in view, slide by 2.
+interface DisplayOption {
+  translate: number;
+  width: number;
+}
+
+const DISPLAY_OPTIONS: DisplayOption[] = [
+  { translate: 100, width: 100 },
+  { translate: 75, width: 75 },
+  { translate: 50, width: 50 },
+  { translate: 100, width: 50 },
 ];
 
-const CaruselStyled = styled.div`
+const CaruselStyled = styled.div<{ blurRightSide?: boolean }>`
   position: relative;
   width: 100%;
   overflow: hidden;
@@ -27,15 +31,15 @@ const CaruselStyled = styled.div`
   }
 `;
 
-const CaruselItemStyled = styled.div`
-  width: ${(props) => props.width};
+const CaruselItemStyled = styled.div<{ $width?: string }>`
+  width: ${(props) => props.$width};
   display: inline-flex;
   align-items: center;
   justify-content: center;
 `;
 
-const InnerCarusel = styled.div`
-  transform: translateX(-${(props) => props.translate}%);
+const InnerCarusel = styled.div<{ $translate?: number }>`
+  transform: translateX(-${(props) => props.$translate}%);
   white-space: nowrap;
   transition: transform 0.3s;
 `;
@@ -48,7 +52,7 @@ const Indicators = styled.div`
   gap: 1rem;
 `;
 
-const DotButton = styled.button`
+const DotButton = styled.button<{ active?: boolean }>`
   --dot-size: 1rem;
   background-color: var(--font-clr);
   box-shadow: ${(props) =>
@@ -65,7 +69,11 @@ const DotButton = styled.button`
   }
 `;
 
-const NextPrevButton = styled.button`
+const NextPrevButton = styled.button<{
+  visable?: boolean;
+  left?: boolean;
+  right?: boolean;
+}>`
   --button-size: 2rem;
   display: none;
   position: absolute;
@@ -116,50 +124,57 @@ const NextPrevButton = styled.button`
   }
 `;
 
-export const CaruselItem = ({ children, width }) => {
-  return <CaruselItemStyled width={width}>{children}</CaruselItemStyled>;
+interface CaruselItemProps {
+  children: React.ReactNode;
+  width?: string;
+}
+
+export const CaruselItem = ({ children, width }: CaruselItemProps) => {
+  return <CaruselItemStyled $width={width}>{children}</CaruselItemStyled>;
 };
 
-const Carusel = ({ children, displayOption }) => {
+interface CaruselProps {
+  children: ReactElement | ReactElement[];
+  displayOption?: number;
+}
+
+const Carusel = ({ children, displayOption }: CaruselProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hovering, setHovering] = useState(false);
-  const touchStratCoordsRef = useRef(null);
+  const touchStratCoordsRef = useRef<number | null>(null);
 
-  let displayVariant;
+  const childrenArray = Children.toArray(children) as ReactElement[];
 
+  let displayVariant: DisplayOption;
   if (
-    !displayOption ||
+    displayOption === undefined ||
     displayOption < 0 ||
-    displayOption >= displayOption.length
-  )
+    displayOption >= DISPLAY_OPTIONS.length
+  ) {
     displayVariant = DISPLAY_OPTIONS[0];
-  else {
+  } else {
     displayVariant = DISPLAY_OPTIONS[displayOption];
   }
 
-  const handleTouchStart = (e) => {
+  const handleTouchStart = (e: React.TouchEvent) => {
     touchStratCoordsRef.current = e.targetTouches[0].clientX;
   };
 
-  const updateIndex = (newIndex) => {
-    const childrenCount = Children.count(children);
+  const updateIndex = (newIndex: number) => {
+    const childrenCount = childrenArray.length;
     if (newIndex < 0) {
       newIndex = childrenCount - 1;
     } else if (newIndex >= childrenCount) {
       newIndex = 0;
     }
-
     setActiveIndex(newIndex);
   };
 
-  const handleTouchEndAndSwipe = (e) => {
-    if (!touchStratCoordsRef.current) return;
-
+  const handleTouchEndAndSwipe = (e: React.TouchEvent) => {
+    if (touchStratCoordsRef.current === null) return;
     const endCoords = e.changedTouches[0].clientX;
     const startCoords = touchStratCoordsRef.current;
-    // Minimal swipe distance = 50
     if (Math.abs(startCoords - endCoords) < 50) return;
-
     if (startCoords > endCoords) updateIndex(activeIndex + 1);
     else if (startCoords < endCoords) updateIndex(activeIndex - 1);
   };
@@ -168,10 +183,7 @@ const Carusel = ({ children, displayOption }) => {
     const interval = setInterval(() => {
       if (!hovering) updateIndex(activeIndex + 1);
     }, 5000);
-
-    return () => {
-      if (interval) clearInterval(interval);
-    };
+    return () => clearInterval(interval);
   });
 
   return (
@@ -182,22 +194,21 @@ const Carusel = ({ children, displayOption }) => {
       onTouchEnd={handleTouchEndAndSwipe}
       blurRightSide={displayOption === 1}
     >
-      <InnerCarusel translate={activeIndex * displayVariant.translate}>
-        {Children.map(children, (child, index) =>
-          cloneElement(child, { width: `${displayVariant.width}%` })
+      <InnerCarusel $translate={activeIndex * displayVariant.translate}>
+        {childrenArray.map((child, index) =>
+          cloneElement(child as React.ReactElement<CaruselItemProps>, {
+            width: `${displayVariant.width}%`,
+            key: index,
+          })
         )}
-
-        {/* First ELement is cloned and put at the end*/}
-        {cloneElement(children[0], {
+        {cloneElement(childrenArray[0] as React.ReactElement<CaruselItemProps>, {
           width: `${displayVariant.width}%`,
         })}
       </InnerCarusel>
       <Indicators>
         <NextPrevButton
           type="button"
-          onClick={() => {
-            updateIndex(activeIndex - 1);
-          }}
+          onClick={() => updateIndex(activeIndex - 1)}
           left
           aria-label="Previous project button."
           visable={hovering}
@@ -205,22 +216,19 @@ const Carusel = ({ children, displayOption }) => {
           <span />
           <span />
         </NextPrevButton>
-        {Children.map(children, (child, index) => (
+        {childrenArray.map((_, index) => (
           <DotButton
             active={index === activeIndex}
             type="button"
-            onClick={() => {
-              updateIndex(index);
-            }}
+            onClick={() => updateIndex(index)}
+            key={index}
             title={`Carusel index numer ${index + 1} button.`}
             aria-label={`Carusel index numer ${index + 1} button.`}
-          ></DotButton>
+          />
         ))}
         <NextPrevButton
           type="button"
-          onClick={() => {
-            updateIndex(activeIndex + 1);
-          }}
+          onClick={() => updateIndex(activeIndex + 1)}
           right
           aria-label="Next project button."
           visable={hovering}

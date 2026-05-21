@@ -3,7 +3,7 @@ import styled, { createGlobalStyle } from "styled-components";
 const GlobalStyles = createGlobalStyle`
 /* Variables */
 :root {
-  
+
   --ff-body: 'Exo 2', sans-serif;
   --max-vw: 93.75rem;
   --min-vw: 22.5rem;
@@ -47,7 +47,13 @@ body {
 
 export default GlobalStyles;
 
-export const Heading1 = styled.h1`
+interface TextProps {
+  mb?: string;
+  align?: string;
+  bold?: boolean;
+}
+
+export const Heading1 = styled.h1<TextProps>`
   margin-bottom: ${({ mb }) => mb || "0.4em"};
   text-align: ${({ align }) => align || "left"};
   color: var(--font-clr);
@@ -56,7 +62,7 @@ export const Heading1 = styled.h1`
   letter-spacing: -2px;
 `;
 
-export const Heading2 = styled.h2`
+export const Heading2 = styled.h2<TextProps>`
   margin-bottom: ${({ mb }) => mb || "0.4em"};
   text-align: ${({ align }) => align || "left"};
   font-weight: ${({ bold }) => (bold ? 800 : 600)};
@@ -65,7 +71,7 @@ export const Heading2 = styled.h2`
   letter-spacing: -1.8px;
 `;
 
-export const Heading3 = styled.h3`
+export const Heading3 = styled.h3<TextProps>`
   margin-bottom: ${({ mb }) => mb || "0.4em"};
   text-align: ${({ align }) => align || "left"};
   font-weight: ${({ bold }) => (bold ? 900 : 500)};
@@ -73,7 +79,7 @@ export const Heading3 = styled.h3`
   font-size: clamp(1.2rem, 1.1053rem + 0.4211vw, 1.5rem);
 `;
 
-export const Paragraph = styled.p`
+export const Paragraph = styled.p<TextProps>`
   margin-bottom: ${({ mb }) => mb || "0.6em"};
   font-weight: ${({ bold }) => (bold ? 700 : 300)};
   text-align: ${({ align }) => align || "left"};
@@ -102,7 +108,8 @@ export const Section = styled.section`
     flex-direction: row;
   }
 `;
-export const Column = styled.div`
+
+export const Column = styled.div<{ inView?: boolean }>`
   opacity: ${(props) => (props.inView ? 1 : 0)};
   filter: blur(${(props) => (props.inView ? 0 : "5px")});
   padding: 2rem;
@@ -113,7 +120,6 @@ export const Column = styled.div`
   width: 100%;
   min-height: 18rem;
   transition: all 1s;
-  /* border: 2px solid red; */
   @media screen and (min-width: 900px) {
     width: 50%;
   }

@@ -28,7 +28,7 @@ const AvatarContainer = styled.div`
   aspect-ratio: 1 / 1.2;
   display: grid;
   align-items: end;
-  border-radius: 0 0 100vw 100vw; // using viewport units here is CSS hack :)
+  border-radius: 0 0 100vw 100vw;
   overflow: hidden;
   transition: transform calc(${transformSpeed} * 1.2) ease-in-out;
 

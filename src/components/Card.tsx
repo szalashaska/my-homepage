@@ -3,6 +3,7 @@ import { Heading2, LinkStyled, Paragraph } from "../GlobalStyles";
 import { ReactComponent as Github } from "../assets/github.svg";
 import { ReactComponent as Arrow } from "../assets/arrow-right.svg";
 import { ReactComponent as Star } from "../assets/star.svg";
+import type { ProjectCard as ProjectCardData } from "../helpers/cardsData";
 
 const Icon = styled.svg`
   fill: var(--font-clr);
@@ -114,7 +115,11 @@ const Link = styled(LinkStyled)`
   }
 `;
 
-const Card = ({ cardData }) => {
+interface CardProps {
+  cardData: ProjectCardData;
+}
+
+const Card = ({ cardData }: CardProps) => {
   const { img, heading, text, link, github, rank } = cardData;
 
   return (

@@ -40,6 +40,11 @@
     ]
   },
   "devDependencies": {
-    "gh-pages": "^4.0.0"
+    "@types/node": "^25.9.1",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "@types/styled-components": "^5.1.36",
+    "gh-pages": "^4.0.0",
+    "typescript": "^6.0.3"
   }
 }

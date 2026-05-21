@@ -4,8 +4,7 @@ import { ReactComponent as Github } from "../assets/github.svg";
 import { ReactComponent as Linkedin } from "../assets/linkedin.svg";
 import { ReactComponent as Email } from "../assets/email.svg";
 import { ReactComponent as Download } from "../assets/download.svg";
-import { useRef } from "react";
-import { useEffect } from "react";
+import { useRef, useEffect } from "react";
 
 const Icon = styled.svg`
   fill: var(--font-clr);
@@ -105,15 +104,17 @@ const Info = styled.div`
   }
 `;
 
-const ContactsCard = ({ parentContainer }) => {
-  const cardRef = useRef();
+interface ContactsCardProps {
+  parentContainer: HTMLElement | null | undefined;
+}
+
+const ContactsCard = ({ parentContainer }: ContactsCardProps) => {
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const handleButtonClick = () => {
     fetch("Petryniak_Kamil_CV.pdf").then((response) => {
       response.blob().then((blob) => {
-        // Creating new object of PDF file
         const fileURL = window.URL.createObjectURL(blob);
-        // Setting various property values
         let alink = document.createElement("a");
         alink.href = fileURL;
         alink.download = "Petryniak_Kamil_CV.pdf";
@@ -122,15 +123,13 @@ const ContactsCard = ({ parentContainer }) => {
     });
   };
 
-  function handleMouseMove(e) {
+  function handleMouseMove(this: HTMLElement, e: MouseEvent) {
     if (!cardRef.current) return;
 
-    const maxRotateDeg = 40; // Max angle (in degrees) that container will rotate
+    const maxRotateDeg = 40;
     const x = e.pageX;
     const y = e.pageY;
 
-    // parentOffsetY would be need if card was always in the middle of parent X axis
-    // const parentOffsetX = this.offsetLeft;
     const parentOffsetY = this.offsetTop;
     let childOffsetX = cardRef.current.offsetLeft;
 
@@ -138,21 +137,14 @@ const ContactsCard = ({ parentContainer }) => {
     const parentMiddleY = this.clientHeight / 2;
     const childMiddleX = cardRef.current.clientWidth / 2;
 
-    // If card is deep nested we need to calculate relative offset x
-    let parent = cardRef.current.parentNode;
-    while (parent !== this) {
+    let parent: HTMLElement | null = cardRef.current.parentElement;
+    while (parent && parent !== this) {
       childOffsetX += parent.offsetLeft;
-      parent = parent.parentNode;
+      parent = parent.parentElement;
     }
 
-    // For card always in the middle axix
-    // ((x - parentOffsetX - parentMiddleX) / parentMiddleX) * maxRotateDeg;
-
-    // Card is not always in the middle of container axis X
     const dx =
       ((x - childOffsetX - childMiddleX) / parentMiddleX) * maxRotateDeg;
-
-    // Card is always in the middle of container axis Y
     const dy =
       ((y - parentOffsetY - parentMiddleY) / parentMiddleY) * maxRotateDeg;
 
@@ -160,14 +152,14 @@ const ContactsCard = ({ parentContainer }) => {
     cardRef.current.style.setProperty("--rotateY", `${dx}deg`);
   }
 
-  function handleMouseLeave() {
+  function handleMouseLeave(this: HTMLElement) {
     if (!cardRef.current) return;
     cardRef.current.classList.add("transition");
     cardRef.current.style.setProperty("--rotateX", "0deg");
     cardRef.current.style.setProperty("--rotateY", "0deg");
   }
 
-  function handleMouseEnter() {
+  function handleMouseEnter(this: HTMLElement) {
     if (!cardRef.current) return;
     cardRef.current.classList.remove("transition");
   }
@@ -180,11 +172,9 @@ const ContactsCard = ({ parentContainer }) => {
     parentContainer.addEventListener("mouseenter", handleMouseEnter);
 
     return () => {
-      if (parentContainer) {
-        parentContainer.removeEventListener("mousemove", handleMouseMove);
-        parentContainer.removeEventListener("mouseleave", handleMouseLeave);
-        parentContainer.removeEventListener("mouseenter", handleMouseEnter);
-      }
+      parentContainer.removeEventListener("mousemove", handleMouseMove);
+      parentContainer.removeEventListener("mouseleave", handleMouseLeave);
+      parentContainer.removeEventListener("mouseenter", handleMouseEnter);
     };
   }, [parentContainer]);
 

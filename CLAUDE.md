@@ -11,6 +11,10 @@ npm test         # run tests (watch mode)
 npm run deploy   # build + deploy to GitHub Pages (gh-pages branch)
 ```
 
+## TypeScript
+
+All source files use `.ts` / `.tsx`. The compiler is TypeScript 6 with `strict: true` and `noEmit: true` (CRA/Babel handles the actual transpilation). Run `npx tsc --noEmit` to type-check without building. Custom prop types for styled components are declared inline with the generic form `styled.div<Props>`. Transient props (`$prefix`) are used where a prop name would conflict with a built-in HTML attribute (e.g. `$translate` in `InnerCarusel`, `$theme` in `FooterWrapper`).
+
 ## Architecture
 
 Single-page React portfolio with no routing — one `Home` page composed of sequential full-viewport sections: `Header → AboutMe → Projects → Contacts → Footer`. A fixed `Navbar` sits outside the page flow.

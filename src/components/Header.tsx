@@ -12,7 +12,6 @@ const HeaderStyled = styled.main`
 const Container = styled.div`
   height: 100%;
   position: relative;
-  /* z-index: 2; */
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -29,7 +28,7 @@ const Header = () => {
   const { inView, ref: myRef } = useInView();
 
   return (
-    <HeaderStyled ref={myRef} id="home">
+    <HeaderStyled ref={myRef as React.RefObject<HTMLElement>} id="home">
       {inView && <AnimatedBackground />}
       <Container>
         <Avatar />

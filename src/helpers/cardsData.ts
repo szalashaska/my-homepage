@@ -5,7 +5,17 @@ import music from "../assets/music.PNG";
 import task from "../assets/task.PNG";
 import countries from "../assets/countries.PNG";
 
-export const projectCards = [
+export interface ProjectCard {
+  id: number;
+  img: string;
+  rank: number;
+  heading: string;
+  text: string;
+  link?: string;
+  github: string;
+}
+
+export const projectCards: ProjectCard[] = [
   {
     id: 1,
     img: verical,
@@ -27,7 +37,6 @@ export const projectCards = [
     link: "https://web-production-120b.up.railway.app/",
     github: "https://github.com/szalashaska/memory",
   },
-
   {
     id: 3,
     img: rockpaper,

@@ -71,7 +71,7 @@ const AboutMe = () => {
   const { inView, ref: myRef } = useInView();
 
   return (
-    <AbouteMeStyled id="about-me" ref={myRef}>
+    <AbouteMeStyled id="about-me" ref={myRef as React.RefObject<HTMLElement>}>
       <Column inView={true}>
         {inView && <AnimatedText text={"About me"} aria-label="Projects" />}
         <TypedText text={"About me."} inView={inView} />

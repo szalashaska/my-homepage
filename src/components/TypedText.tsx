@@ -1,6 +1,14 @@
 import styled from "styled-components";
 
-const TextContainer = styled.h1`
+interface TextContainerProps {
+  inView?: boolean;
+  textLength?: number;
+  duration?: string;
+  blinkSpeed?: string;
+  showDelay?: string;
+}
+
+const TextContainer = styled.h1<TextContainerProps>`
   --text-bg: var(--bg-clr);
   --text-clr: var(--font-clr);
   font-family: "Martian Mono", monospace;
@@ -60,13 +68,21 @@ const TextContainer = styled.h1`
   }
 `;
 
+interface TypedTextProps {
+  inView: boolean;
+  text: string;
+  duration?: number;
+  blinkSpeed?: number;
+  showDelay?: number;
+}
+
 const TypedText = ({
   inView,
   text,
   duration = 2,
   blinkSpeed = 0.7,
   showDelay = 0.75,
-}) => {
+}: TypedTextProps) => {
   const { length } = text;
   return (
     <TextContainer

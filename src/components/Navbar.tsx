@@ -6,7 +6,13 @@ import { ReactComponent as Dark } from "../assets/dark.svg";
 import myself from "../assets/myself.jpg";
 import DarkBrightContext from "../contexts/ThemeContext";
 
-const navbarContent = [
+interface NavItem {
+  id: number;
+  title: string;
+  link: string;
+}
+
+const navbarContent: NavItem[] = [
   { id: 1, title: "About me", link: "#about-me" },
   { id: 2, title: "Projects", link: "#projects" },
   { id: 3, title: "Contacts", link: "#contacts" },
@@ -29,7 +35,6 @@ const List = styled.ul`
   justify-content: center;
   align-items: center;
   padding-inline: 0.5rem;
-  /* Gradient for scroll on smaller devices*/
   &::after {
     position: absolute;
     content: "";
@@ -57,7 +62,6 @@ const List = styled.ul`
   @media screen and (min-width: 850px) {
     justify-content: flex-end;
 
-    /* Gradient for scroll */
     &::after {
       background: linear-gradient(
         -45deg,
@@ -69,7 +73,6 @@ const List = styled.ul`
       );
     }
 
-    /* Gradient for hover */
     &::before {
       position: absolute;
       content: "";
@@ -187,14 +190,14 @@ const DarkIco = styled(Dark)`
 `;
 
 const Navbar = () => {
-  const navbarRef = useRef(null);
-  const imageRef = useRef(null);
+  const navbarRef = useRef<HTMLUListElement>(null);
+  const imageRef = useRef<HTMLLIElement>(null);
 
   const { theme, handleThemeChange } = useContext(DarkBrightContext);
 
   const handleScroll = () => {
-    navbarRef.current.classList.toggle("scrolled", window.scrollY > 0);
-    imageRef.current.classList.toggle("scrolled", window.scrollY > 0);
+    navbarRef.current?.classList.toggle("scrolled", window.scrollY > 0);
+    imageRef.current?.classList.toggle("scrolled", window.scrollY > 0);
   };
 
   useEffect(() => {

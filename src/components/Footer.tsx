@@ -30,7 +30,7 @@ const FooterStyled = styled.footer`
   background: linear-gradient(to top, var(--bg-clr), #12c2e9, var(--bg-clr));
 `;
 
-const FooterWrapper = styled.div`
+const FooterWrapper = styled.div<{ $theme?: string }>`
   --background-light: linear-gradient(45deg, #12c2e9, #c471ed, #f64f59);
   --background-dark: linear-gradient(45deg, #0eabce, #6e3f86, #d4434d);
   --animation-speed: 6s;
@@ -40,7 +40,7 @@ const FooterWrapper = styled.div`
 
   --skew-angle: -3deg;
   --background1: ${(props) =>
-    props.theme === "dark"
+    props.$theme === "dark"
       ? "var(--background-dark)"
       : "var(--background-light)"};
   --background2: linear-gradient(to right, #00f260, #0575e6, #e84141, #f9f902);
@@ -95,7 +95,7 @@ const Footer = () => {
 
   return (
     <FooterStyled>
-      <FooterWrapper theme={theme}>
+      <FooterWrapper $theme={theme}>
         <FooterText>Website created by Kamil Petryniak</FooterText>
         <Wrapper>
           <SocialLink

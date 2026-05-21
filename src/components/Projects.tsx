@@ -17,8 +17,10 @@ const ProjectsStyled = styled(Section)`
 
 const Projects = () => {
   const { inView, ref: myRef } = useInView();
-  const caruselContainerRef = useRef();
-  const [caruselWidth, setCaruselWidth] = useState();
+  const caruselContainerRef = useRef<HTMLDivElement>(null);
+  const [caruselWidth, setCaruselWidth] = useState<number | undefined>(
+    undefined
+  );
 
   const updateCaruselWidth = () => {
     if (!caruselContainerRef.current) return;
@@ -27,21 +29,20 @@ const Projects = () => {
 
   useEffect(() => {
     if (caruselContainerRef.current) {
-      let observer;
-      observer = new ResizeObserver(updateCaruselWidth).observe(
-        caruselContainerRef.current
-      );
-      return () => {
-        if (observer) observer.disconnect();
-      };
+      const observer = new ResizeObserver(updateCaruselWidth);
+      observer.observe(caruselContainerRef.current);
+      return () => observer.disconnect();
     }
   }, []);
 
   return (
-    <ProjectsStyled id="projects" ref={myRef}>
-      <Column inView={inView} ref={caruselContainerRef}>
+    <ProjectsStyled id="projects" ref={myRef as React.RefObject<HTMLElement>}>
+      <Column
+        inView={inView}
+        ref={caruselContainerRef as React.RefObject<HTMLDivElement>}
+      >
         <Heading2 mb="2rem">Some of my recent projects</Heading2>
-        <Carusel displayOption={caruselWidth < 500 ? 0 : 1}>
+        <Carusel displayOption={caruselWidth !== undefined && caruselWidth < 500 ? 0 : 1}>
           {projectCards.map((card) => (
             <CaruselItem key={card.id}>
               <Card key={card.id} cardData={card} />

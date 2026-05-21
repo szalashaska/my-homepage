@@ -3,8 +3,8 @@ import ThemeContext from "../contexts/ThemeContext";
 import { debounce } from "../helpers/utils";
 import styled from "styled-components";
 
-const darkColor = [255, 255, 255];
-const brightColor = [0, 0, 0];
+const darkColor: [number, number, number] = [255, 255, 255];
+const brightColor: [number, number, number] = [0, 0, 0];
 
 const Wrapper = styled.div`
   position: relative;
@@ -43,21 +43,21 @@ const AnimatedTextStyled = styled.canvas`
   z-index: 100;
 `;
 
-const AnimatedText = ({ text }) => {
-  const animationRef = useRef(null);
-  const canvasRef = useRef(null);
-  const canvasRectRef = useRef(null);
-  const mouseRef = useRef({
-    x: -200,
-    y: -200,
-    radius: 20000,
-  });
+interface AnimatedTextProps {
+  text: string;
+}
+
+const AnimatedText = ({ text }: AnimatedTextProps) => {
+  const animationRef = useRef<number | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRectRef = useRef({ dx: 0, dy: 0 });
+  const mouseRef = useRef({ x: -200, y: -200, radius: 20000 });
 
   const { theme } = useContext(ThemeContext);
 
   const colorTheme = theme === "dark" ? darkColor : brightColor;
 
-  const handleMouseMove = (e) => {
+  const handleMouseMove = (e: React.MouseEvent) => {
     if (window.innerWidth < 700) return;
     mouseRef.current.x = e.pageX - canvasRectRef.current.dx;
     mouseRef.current.y = e.pageY - canvasRectRef.current.dy;
@@ -71,18 +71,30 @@ const AnimatedText = ({ text }) => {
   const initiateAnimation = useCallback(() => {
     if (!canvasRef.current) return;
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    // Do not draw on the canvas for small screens
     if (window.innerWidth < 700) return;
 
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+
+    canvas.width = canvas.parentElement?.clientWidth ?? 0;
+    canvas.height = canvas.parentElement?.clientHeight ?? 0;
+    const width = canvas.width;
+    const height = canvas.height;
+
     class Particle {
-      constructor(x, y) {
-        this.x = Math.random() * x;
-        this.y = Math.random() * y;
+      x: number;
+      y: number;
+      size: number;
+      baseX: number;
+      baseY: number;
+      density: number;
+
+      constructor(baseX: number, baseY: number) {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
         this.size = 3;
-        // Starting position of particles
-        this.baseX = x;
-        this.baseY = y;
-        // Changing density increases the particles speed
+        this.baseX = baseX;
+        this.baseY = baseY;
         this.density = Math.random() * 40 + 5;
       }
 
@@ -98,13 +110,10 @@ const AnimatedText = ({ text }) => {
         let dx = mouseRef.current.x - this.x;
         let dy = mouseRef.current.y - this.y;
         let distance = dx * dx + dy * dy;
-        // Increesed force - avoiding sqroot
         let forceDirectionX = (dx * 30) / distance;
         let forceDirectionY = (dy * 30) / distance;
         let maxDistance = mouseRef.current.radius;
-        // Calculates % of force depending on its distance from mouse
         let force = (maxDistance - distance) / maxDistance;
-        // this.density: different particles will have different mass and move with different speed
         let directionX = forceDirectionX * force * this.density;
         let directionY = forceDirectionY * force * this.density;
         let returnSpeed = 25;
@@ -113,15 +122,12 @@ const AnimatedText = ({ text }) => {
           this.x -= directionX;
           this.y -= directionY;
         } else {
-          // X and Y cases done seperatly, they don't exclude each other
           if (this.x !== this.baseX) {
             dx = this.x - this.baseX;
-            // Dividing make particle goes slower
             this.x -= dx / returnSpeed;
           }
           if (this.y !== this.baseY) {
             dy = this.y - this.baseY;
-            // Dividing make particle goes slower
             this.y -= dy / returnSpeed;
           }
         }
@@ -129,14 +135,28 @@ const AnimatedText = ({ text }) => {
     }
 
     class ParticleEffect {
-      constructor(ctx, width, height, canvasWidth, canvasHeight) {
+      ctx: CanvasRenderingContext2D;
+      canvasWidth: number;
+      canvasHeight: number;
+      gap: number;
+      particleArray: Particle[];
+      fontSize: string;
+      thresholdConnectionDistance: number;
+      textCoords: ImageData;
+
+      constructor(
+        ctx: CanvasRenderingContext2D,
+        width: number,
+        height: number,
+        canvasWidth: number,
+        canvasHeight: number
+      ) {
         this.ctx = ctx;
         this.canvasWidth = canvasWidth;
         this.canvasHeight = canvasHeight;
         this.gap = 10;
         this.particleArray = [];
 
-        // Responsive settings
         if (width < 350) {
           this.fontSize = "1em";
           this.thresholdConnectionDistance = 400;
@@ -154,14 +174,12 @@ const AnimatedText = ({ text }) => {
         this.ctx.textBaseline = "middle";
         this.ctx.fillText(text, width / 2, height / 2);
 
-        // Scan for data with getImageData(coordiantes)
         this.textCoords = this.ctx.getImageData(0, 0, width, height);
         this.init();
       }
 
       init() {
         this.particleArray = [];
-        // textCoords array is capped 30% from both sides, since there is no text there
         for (
           let y = Math.floor(this.textCoords.height * 0.3),
             y2 = Math.floor(this.textCoords.height * 0.7);
@@ -169,30 +187,25 @@ const AnimatedText = ({ text }) => {
           y += this.gap
         ) {
           for (let x = 0, x2 = this.textCoords.width; x < x2; x += this.gap) {
-            // Opacity of element is more than 50% (256 / 2 = 128)
             if (
               this.textCoords.data[y * 4 * this.textCoords.width + x * 4 + 3] >
               128
             ) {
-              let positionX = x;
-              let positionY = y;
-              this.particleArray.push(new Particle(positionX, positionY));
+              this.particleArray.push(new Particle(x, y));
             }
           }
         }
       }
 
       connect() {
-        let oppacityValue;
+        let oppacityValue: number;
         for (let a = 0; a < this.particleArray.length; a++) {
           for (let b = a; b < this.particleArray.length; b++) {
-            // calculate distance between every particle in array, a = b to prevent unnecessary calculation
             let dx = this.particleArray[a].x - this.particleArray[b].x;
             let dy = this.particleArray[a].y - this.particleArray[b].y;
             let distance = dx * dx + dy * dy;
 
             if (distance < this.thresholdConnectionDistance) {
-              // Connect particles
               oppacityValue = 1 - distance / this.thresholdConnectionDistance;
               this.ctx.strokeStyle = `rgba(${colorTheme[0]}, ${colorTheme[1]}, ${colorTheme[2]}, ${oppacityValue})`;
               this.ctx.lineWidth = 1;
@@ -216,59 +229,32 @@ const AnimatedText = ({ text }) => {
       }
     }
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-    canvas.width = canvasRef.current.parentNode.clientWidth;
-    canvas.height = canvasRef.current.parentNode.clientHeight;
-    const width = canvas.width;
-    const height = canvas.height;
-
-    const particles = new ParticleEffect(
-      ctx,
-      width,
-      height,
-      canvas.width,
-      canvas.height
-    );
-
+    const particles = new ParticleEffect(ctx, width, height, canvas.width, canvas.height);
     particles.animate();
     updateCanvasCoordinates();
   }, [text, colorTheme]);
 
   const updateCanvasCoordinates = () => {
-    // Updates Canvas coordinates, allows delay to scroll and zoom image
+    if (!canvasRef.current) return;
     const boundingRect = canvasRef.current.getBoundingClientRect();
-    let x;
-    let y;
-    // Image was not scorlled Y direction
-    if (window.pageYOffset === 0) {
-      y = boundingRect.top;
-      // If Image was scrolled down
-    } else {
-      y = boundingRect.top + Math.round(window.pageYOffset);
-    }
-    // Image was not scorlled X direction
-    if (window.pageXOffset === 0) {
-      x = boundingRect.left;
-      // If Image was scrolled aside
-    } else {
-      x = boundingRect.left + Math.round(window.pageXOffset);
-    }
-
+    const x =
+      window.pageXOffset === 0
+        ? boundingRect.left
+        : boundingRect.left + Math.round(window.pageXOffset);
+    const y =
+      window.pageYOffset === 0
+        ? boundingRect.top
+        : boundingRect.top + Math.round(window.pageYOffset);
     canvasRectRef.current = { dx: x, dy: y };
   };
 
   useEffect(() => {
-    let observer;
-    if (canvasRef.current) {
-      observer = new ResizeObserver(debounce(initiateAnimation, 150)).observe(
-        canvasRef.current.parentNode
-      );
-
+    let observer: ResizeObserver | undefined;
+    if (canvasRef.current?.parentElement) {
+      observer = new ResizeObserver(debounce(initiateAnimation, 150));
+      observer.observe(canvasRef.current.parentElement);
       return () => {
-        // Delete observer and cancel animiation
-        if (observer) observer.disconnect();
+        observer?.disconnect();
         if (animationRef.current) cancelAnimationFrame(animationRef.current);
       };
     }

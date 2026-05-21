@@ -12,7 +12,7 @@ const Contacts = () => {
   const { inView, ref: myRef } = useInView();
 
   return (
-    <ContactsStyled id="contacts" ref={myRef}>
+    <ContactsStyled id="contacts" ref={myRef as React.RefObject<HTMLElement>}>
       <Column inView={true}>
         {inView && <AnimatedText text={"Contacts"} aria-label="Contacts" />}
         <TypedText text={"Contacts."} inView={inView} />
